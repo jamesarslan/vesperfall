@@ -1,0 +1,17 @@
+{
+  "name": "vesperfall",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test tests/*.mjs",
+    "start": "node serve.mjs"
+  },
+  "author": "James Arslan",
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "wabt": "1.0.39"
+  }
+}
