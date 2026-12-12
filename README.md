@@ -2,7 +2,7 @@
 
 **[Play the duel](https://jamesarslan.com/fun/vesperfall/)** · [Download Vesperfall.html](https://github.com/jamesarslan/vesperfall/releases/latest/download/Vesperfall.html) · [MIT license](LICENSE)
 
-One knight, one ruined abbey and one very large problem. The Asylum Warden stands between you and the rose window. Everything you need to fight him fits in a **90,363-byte HTML file**.
+One knight, one ruined abbey and one very large problem. The Asylum Warden stands between you and the rose window. Everything you need to fight him fits in a **89,634-byte HTML file**.
 
 [![A knight in a red cloak faces the horned Asylum Warden beneath a glowing rose window](docs/preview.webp)](https://jamesarslan.com/fun/vesperfall/)
 
@@ -35,7 +35,7 @@ Close the distance and watch the Warden’s hands. Roll as the first swing comes
 | Look | Mouse or arrow keys | Right stick |
 | Lock on / release / recenter | Q, O or middle click | R3 |
 | Capture mouse for continuous turns | C or attack click | — |
-| Sound effects | M | Settings |
+| Mute all / restore | M | Settings |
 | Sprint | Hold Shift | Hold B |
 | Roll | Space | A |
 | Quick attack | J or left click | RB |
@@ -56,17 +56,29 @@ On a touchscreen, use the left stick for movement and the right buttons for acti
 
 | Measurement | Bytes |
 | --- | ---: |
-| Complete offline release | 90,363 |
-| Gzip at level 9 | 45,654 |
+| Complete offline release | 89,634 |
+| Gzip at level 9 | 47,629 |
 | Compiled combat module, included in the release | 1,570 |
 
 [Handwritten WebAssembly](src/duel.wat) advances the knight at 120 Hz. It handles movement, arena bounds, action locks, health, stamina, guard breaks, poise, roll protection and segment-to-capsule contact. [JavaScript](src/combat.js) handles the opponent’s decisions, poses, attack windows and input queue. The hit test samples the same endpoints used to draw each swing. Each attack can register one contact. Hit stop freezes the combat clock.
 
 The [abbey](src/abbey.js), [Warden](src/warden.js) and [knight](src/knight.js) are procedural meshes. WebGL draws the static geometry and articulated figures. A [software depth buffer](src/render.js) renders the same triangle data to a 2D canvas when WebGL is unavailable. The [replay](src/replay.js) holds at most 720 poses in memory. It never writes a video file or uploads your input.
 
-The [camera](src/camera.js) casts a retracting arm against the circular wall and brazier positions. Heading stays independent of that collision response. The [entrance](src/gate.js) switches between two 3D sets while mist fills the view. A shader warps multiple layers of seeded noise. [Web Audio](src/audio.js) synthesizes the wind, armor, resonances and impacts from noise and oscillators. Audio begins with play and can be muted in Settings. Some browsers require a click or keypress for audio when using a controller.
+### Camera and atmosphere
 
-A [small decoder](src/unpack.js) expands repeated CSS fragments before the menu opens. The build verifies an exact round trip. JavaScript runs directly, without dynamic code evaluation.
+The [camera](src/camera.js) casts a retracting arm against the circular wall and brazier positions. Heading stays independent of that collision response. The [entrance](src/gate.js) switches between two 3D sets while mist fills the view. A shader warps multiple layers of seeded noise.
+
+### Sound and music
+
+**[Vigil at the West Door](src/score.js)** is an original 32-bar piece in 6/8. It enters as the mist clears. A low string pulse and a synthesized choir lead the first half. When the Warden awakens, the tempo rises, the upper strings enter and the drums play a denser rhythm.
+
+[Web Audio](src/audio.js) generates eight boot sounds, each with a heel impact, a scuff and a brief rattle of mail. The game alternates feet as they touch down. A stereo impulse response gives the room its echo. No recordings or music files are bundled.
+
+Press **M** to mute everything or restore your mix. **Settings** lets you toggle music and effects separately and cycle the music and footstep levels. Set footsteps to Off to silence movement without losing other effects. Pause, replay and leaving the tab fade out the mix. Some browsers require a click or keypress for audio when using a controller.
+
+### Packing the game
+
+A [small decoder](src/unpack.js) expands repeated fragments of CSS, shaders, help text and encoded WebAssembly before the menu opens. The build verifies an exact round trip. JavaScript runs directly, without dynamic code evaluation.
 
 The build checks the raw file against a 100,000-byte budget. The portfolio version includes additional search metadata under the same limit. The README artwork is separate from the playable file.
 
@@ -96,6 +108,6 @@ npm start
 
 Open [the local preview](http://127.0.0.1:8322/) or serve `dist/index.html` on a static host. WABT and esbuild are the only build dependencies. The game has no runtime dependencies.
 
-The tests cover hit volumes, action timing, interrupted healing, guard breaks, a complete win and loss, practice, mesh integrity, ledge drops, camera clearance, targeting and replay history.
+The tests cover hit volumes, action timing, interrupted healing, guard breaks, a complete win and loss, practice, mesh integrity, ledge drops, camera clearance, targeting, replay history, footstep envelopes and music scheduling.
 
 Made by [James Arslan](https://jamesarslan.com/).

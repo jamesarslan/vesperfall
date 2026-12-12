@@ -15,7 +15,7 @@ export function approach({ p }, t, w, h) {
   const walk = ease(0, 1.08, t)
   p.z = -2.53 + 1.91 * walk + 2.35 * forward
   p.move = (1 - ease(0.64, 1.09, t)) * 0.81 + sin(PI * forward) * 0.96
-  p.walk = p.z * 3.35
+  p.walk = (p.z + 2.53) * 3.35
   const distance = 4.46 - 0.87 * walk - 2.44 * ease(0.24, 0.81, u)
   const side = 0.26 * (1 - walk) + 0.91 * sin(PI * u)
   const pos = [side, 2.5 - 0.56 * walk + cos(p.walk * 2) * 0.027 * p.move, p.z - distance]

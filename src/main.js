@@ -49,8 +49,13 @@ function start(core) {
     String(Math.floor(n) % 60).padStart(2, '0') +
     '.' +
     String(Math.floor(n * 100) % 100).padStart(2, '0')
-  const { enable, cue } = audio()
+  const { enable, cue, update } = audio()
+  const footfall = (p) => Math.floor(p.walk / Math.PI + 0.5)
   let sound = get('sound', 1),
+    music = get('music', sound),
+    muted = get('muted'),
+    boots = get('boots', 75),
+    volume = get('volume', 75),
     crossing = false,
     stair = 0
   let calm = get('calm', +matchMedia('(prefers-reduced-motion: reduce)').matches)
@@ -142,7 +147,7 @@ function start(core) {
     attach(s)
     crossing = false
     stair = 0
-    if (mode !== 'menu') enable(sound)
+    if (mode !== 'menu') applyAudio()
     if (mode === 'gate') {
       cue('gate')
       s.gate = s.p.gate = 0
@@ -251,6 +256,10 @@ function start(core) {
           ? help
           : '<div class="options">' +
             row('sound', 'Sound effects', sound ? 'On' : 'Off') +
+            row('boots', 'Footsteps', boots ? boots + '%' : 'Off') +
+            row('music', 'Music', music ? 'On' : 'Off') +
+            row('volume', 'Music volume', volume + '%') +
+            row('mute', 'Mute all', muted ? 'On' : 'Off') +
             row('calm', 'Reduced motion', calm ? 'On' : 'Off') +
             row(
               'boxes',
@@ -313,11 +322,20 @@ function start(core) {
       text('cross', 'Skip entrance')
     } else s.skip = true
   }
-  function toggleSound() {
-    sound = +!sound
+  function applyAudio() {
+    enable(!muted && sound, !muted && music, volume / 75, boots / 100)
+  }
+  function toggleSound(k) {
+    if (k === 'sound') sound = +!sound
+    else if (k === 'music') music = +!music
+    else if (k === 'boots') save(k, (boots = (boots + 25) % 125))
+    else if (k === 'volume') save(k, (volume = (volume % 100) + 25))
+    else muted = +!muted
+    if ((k === 'sound' && sound) || (k === 'music' && music)) muted = 0
     save('sound', sound)
-    enable(sound)
-    if (sound) cue('step')
+    save('music', music)
+    save('muted', muted)
+    applyAudio()
   }
   function act(k) {
     if (k === 'cross') return cross()
@@ -371,7 +389,7 @@ function start(core) {
       p?.catch(() => {})
       return
     }
-    if (k === 'sound') toggleSound()
+    if (['sound', 'music', 'mute', 'volume', 'boots'].includes(k)) toggleSound(k)
     else if (k === 'calm') {
       calm = +!calm
       save(k, calm)
@@ -391,6 +409,7 @@ function start(core) {
       return
     }
     panel('opts')
+    box.querySelector('[data-act=' + k + ']')?.focus()
   }
   box.addEventListener('cancel', (e) => {
     e.preventDefault()
@@ -457,7 +476,8 @@ function start(core) {
     if (mode === 'end') return
     if (code === 'KeyM') {
       toggleSound()
-      if (mode === 'play') notice(sound ? 'Sound on' : 'Muted')
+      if (mode === 'play')
+        notice(muted ? 'Muted' : sound || music ? 'Sound on' : 'Audio off in Settings')
       return
     }
     if (mode === 'gate') {
@@ -490,6 +510,7 @@ function start(core) {
     if (e.code === 'KeyF') heldGuard = false
   })
   const pause = () => {
+    update(false)
     clear()
     heldGuard = false
     last = 0
@@ -739,6 +760,13 @@ function start(core) {
     requestAnimationFrame(frame)
     if (document.hidden) return
     poll()
+    const playing = mode === 'play'
+    update(
+      !modal && document.hasFocus() && (playing || mode === 'gate' || mode === 'end'),
+      playing || s.gate >= 0.75,
+      s.b.rage,
+      mode === 'menu',
+    )
     const delta = last ? clamp((now - last) / 1000, 0, 0.12) : 0
     last = now
     if (mode === 'gate') {
@@ -754,9 +782,6 @@ function start(core) {
             hasTouch ? 'Plunge attack' : padActive ? 'Plunge attack · RB' : 'Plunge attack · J',
           )
       }
-      const foot = Math.min(4, Math.floor(tick * 4)) + Math.max(0, Math.floor((s.gate - 0.41) * 10))
-      if (foot > stair && s.gate < 0.8) cue('step')
-      stair = foot
       let landed = false
       if (s.skip) {
         s.p.z = -4
@@ -784,6 +809,10 @@ function start(core) {
         save('attempts', ++attempts)
       }
       stage.draw(s, tick, delta, false, calm, false)
+      if (s.gate < 0.75 && footfall(s.p) > stair) {
+        stair = footfall(s.p)
+        cue('step', 0.79)
+      }
       return
     }
     if (mode === 'review') {
@@ -828,13 +857,14 @@ function start(core) {
         const { p, b } = s
         const action = p.action,
           phase = b.phase,
-          foot = Math.floor(p.walk / Math.PI)
+          foot = footfall(p)
         game.step(x, z, guard || heldGuard || padGuard, !!sprint)
         if (capture) {
           if (action !== p.action && [1, 2, 3, 7].includes(p.action))
             cue(p.action === 1 ? 'roll' : 'swing')
           if (phase !== b.phase && b.phase === 'strike') cue('roar')
-          if (foot < Math.floor(p.walk / Math.PI) && !p.action) cue('step')
+          if (foot < footfall(p) && !p.action && p.move > 0.12)
+            cue('step', p.run ? 1.12 : p.guard ? 0.69 : 0.91)
         }
         if (capture) reel.capture(s, tick)
         remainder -= 1 / 120

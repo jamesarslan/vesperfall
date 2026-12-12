@@ -286,7 +286,7 @@ export function encounter(bytes, practice = false) {
     if (mag > 0.15) p.stride = d - p.yaw
     p.run = !!sprint && !p.guard && e.sta.value > 0.5
     p.move = mix(p.move, p.action ? 0 : min(1, mag), 0.13)
-    p.walk += p.move * (p.run ? 0.15 : 0.102)
+    p.walk += p.move * (p.run ? 0.098 : p.guard ? 0.051 : 0.076)
     if (p.action === 4 && e.age.value === 90) {
       s.drinks++
       tell('heal', center(p, 1))

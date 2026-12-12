@@ -106,7 +106,7 @@ export const help = `<div class="help"><p>Cross the mist with Enter. Press J on 
 <dl><dt>Look around</dt><dd>Mouse · arrows</dd><dt>Capture mouse</dt><dd>C or attack click</dd><dt>Lock · recenter</dt><dd>Q · O · middle click</dd><dt>Move · sprint</dt><dd>WASD · Shift</dd><dt>Dodge roll</dt><dd>Space</dd>
 <dt>Quick cut</dt><dd>J · left click</dd><dt>Heavy attack</dt><dd>K · right click</dd>
 <dt>Hold guard</dt><dd>F</dd><dt>Drink a flask</dt><dd>E</dd>
-<dt>Toggle sound</dt><dd>M</dd><dt>Pause · retry</dt><dd>Esc · R</dd><dt>Show hitboxes</dt><dd>X</dd></dl>
+<dt>Mute all</dt><dd>M</dd><dt>Pause · retry</dt><dd>Esc · R</dd><dt>Show hitboxes</dt><dd>X</dd></dl>
 <p><strong>Touch</strong> Drag the view to look around. Tap the crosshair to lock on. Drag the left stick to move. Push it to the edge to sprint. Hold Guard or tap an action with your other thumb.</p>
 <p><strong>Controller</strong> A to cross the mist, RB to plunge. Left stick to move, right stick to look, R3 to lock, A to roll, RB to cut, RT for heavy, LB to guard, X to heal, B to sprint and Start to pause. Use the D-pad and A in menus.</p>
 <p><strong>Timing</strong> A roll protects you for its first 0.37 seconds. Roll without moving to retreat. Tap attack at the end of a roll for a quick follow-up. Stop guarding to refill stamina faster.</p>

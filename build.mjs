@@ -2,42 +2,125 @@ import { build, transform } from 'esbuild'
 import { readFile, mkdir, writeFile } from 'node:fs/promises'
 import { gzipSync } from 'node:zlib'
 import wabt from 'wabt'
-import { unpack } from './src/unpack.js'
+import { markers, unpack } from './src/unpack.js'
 
-// Greedy LZ77 for repeated CSS selectors and declarations. The output remains
-// synchronous and portable to browsers without streaming decompression APIs.
-function pack(css) {
-  if (css.includes('~')) throw Error('Reserved CSS escape')
-  const digit = (n) => String.fromCharCode(35 + n)
-  let result = ''
-  for (let i = 0; i < css.length;) {
-    const history = css.slice(Math.max(0, i - 8100), i)
-    let n = 5,
-      where = -1
-    while (n <= 94 && i + n <= css.length) {
-      const idx = history.lastIndexOf(css.slice(i, i + n))
-      if (idx === -1) break
-      where = history.length - 1 - idx
-      n++
-    }
-    if (where === -1) result += css[i++]
-    else {
-      result += '~' + digit(Math.floor(where / 90)) + digit(where % 90) + digit(n - 6)
-      i += n - 1
+// Printable LZ77 for static data. Work backwards to find the cheapest series of
+// literals and references. Taking the longest match can hide a better one.
+function pack(input) {
+  const digit = (n) => String.fromCharCode(35 + n + (n >= 57)) // Skip JS string escape
+  const long = markers.length + 2
+  const last = new Map()
+  const previous = new Int32Array(input.length).fill(-1)
+  for (let i = 0; i + 4 <= input.length; i++) {
+    const prefix = input.slice(i, i + 4)
+    previous[i] = last.get(prefix) ?? -1
+    last.set(prefix, i)
+  }
+  const best = []
+  best[input.length] = { cost: 0 }
+  for (let i = input.length - 1; i >= 0; i--) {
+    const c = input[i]
+    const literal = markers.includes(c) ? markers[0] + c : c
+    best[i] = { token: literal, size: 1, cost: literal.length + best[i + 1].cost }
+    for (let j = previous[i]; j >= 0 && i - j <= 8100; j = previous[j]) {
+      // References must already be fully present in the decoded string.
+      const limit = Math.min(input.length - i, i - j, long + 89)
+      for (let n = 4; n <= limit; n++) {
+        if (input[i + n - 1] !== input[j + n - 1]) break
+        const cost = best[i + n].cost + (n < long ? 3 : 4)
+        if (cost >= best[i].cost) continue
+        const distance = i - j - 1
+        const pair = digit(Math.floor(distance / 90)) + digit(distance % 90)
+        const token = n < long ? markers[n - 2] + pair : markers[1] + pair + digit(n - long)
+        best[i] = { token, size: n, cost }
+      }
     }
   }
-  if (unpack(result) !== css) throw Error('CSS round trip failed')
+  let result = ''
+  for (let i = 0; i < input.length; i += best[i].size) result += best[i].token
+  if (unpack(result) !== input) throw Error('Asset round trip failed')
   return JSON.stringify(result)
 }
 
 const wasm = (await wabt()).parseWat('duel.wat', await readFile('src/duel.wat', 'utf8'))
 wasm.validate()
 const { buffer } = wasm.toBinary({ write_debug_names: false })
+wasm.destroy()
 const css = await transform(await readFile('src/style.css', 'utf8'), {
   loader: 'css',
   minify: true,
   target: 'safari14',
 })
+// Only replace named, unescaped template literals without interpolation.
+// The game logic stays ordinary bundled JavaScript. No runtime code generation.
+const assets = {
+  name: 'static-assets',
+  setup(ctx) {
+    ctx.onLoad({ filter: /[\\/]src[\\/](main|render|ui)\.js$/ }, async ({ path }) => {
+      const source = await readFile(path, 'utf8')
+      if (path.endsWith('main.js')) {
+        const duel = pack(Buffer.from(buffer).toString('base64'))
+        return { contents: `const DUEL = unpack(${duel})\n${source}` }
+      }
+      const contents = source.replace(
+        /\bconst (vertex|frag|help)\s*=\s*`([^`\\$]*)`/g,
+        (_, name, text) => `const ${name} = unpack(${pack(text.replace(/\r\n?/g, '\n'))})`,
+      )
+      return { contents: "import { unpack } from './unpack.js'\n" + contents }
+    })
+  },
+}
+
+// Exact names of internal mesh methods, pose fields and simulation counters.
+// Keep DOM, audio, Wasm, uniform and string-indexed properties out of this list.
+// In particular, "rage" is also a HUD message selected by the event type.
+const internal = [
+  'ball',
+  'rod',
+  'box',
+  'tri',
+  'quad',
+  'draw',
+  'webgl',
+  'obstructed',
+  'capture',
+  'yaw',
+  'pitch',
+  'arm',
+  'aim',
+  'tilt',
+  'offset',
+  'view',
+  'walk',
+  'lift',
+  'hand',
+  'tip',
+  'grip',
+  'head',
+  'practice',
+  'phase',
+  'stage',
+  'move',
+  'gate',
+  'spent',
+  'recover',
+  'ticks',
+  'live',
+  'fall',
+  'plunge',
+  'hits',
+  'evades',
+  'events',
+  'damage',
+  'hitstop',
+  'blocks',
+  'drinks',
+  'death',
+  'flash',
+  'life',
+  'owner',
+  'power',
+]
 const js = await build({
   entryPoints: ['src/main.js'],
   bundle: true,
@@ -46,7 +129,10 @@ const js = await build({
   write: false,
   target: 'es2019',
   legalComments: 'none',
-  define: { STYLE: pack(css.code), DUEL: JSON.stringify(Buffer.from(buffer).toString('base64')) },
+  charset: 'utf8',
+  mangleProps: new RegExp(`^(${internal.join('|')})$`),
+  plugins: [assets],
+  define: { STYLE: pack(css.code) },
 })
 const html = `<!doctype html>
 <html lang="en">
