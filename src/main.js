@@ -5,6 +5,7 @@ import { attach, orbit, lock } from './camera.js'
 import { tape } from './replay.js'
 import { encounter, moves } from './combat.js'
 import { scene } from './scene.js'
+import { fitGame } from './viewport.js'
 import { layout, button, help, links } from './ui.js'
 import { clamp, max, min, hypot } from './shape.js'
 
@@ -30,6 +31,7 @@ function start(core) {
     }
   }
   const hasTouch = matchMedia('(pointer:coarse)').matches || navigator.maxTouchPoints > 0
+  const screenScale = fitGame(root)
   root.classList.toggle('touch', hasTouch)
   const get = (k, fallback = 0) => {
     try {
@@ -438,6 +440,9 @@ function start(core) {
     if (e.detail) tag.blur()
 
     const k = tag.dataset.act
+    // WebKit can label the click following a touch as a mouse click.
+    // Pointer presses already toggled lock. Keyboard clicks still reach act.
+    if (e.detail && k === 'lock') return
     if (tag.classList.contains('padkey')) {
       if (!e.detail && inputs[k]) command(inputs[k])
       return
@@ -558,7 +563,8 @@ function start(core) {
     if (mode !== 'play' || modal) return
     if (e.pointerType === 'mouse') orbit(s, e.movementX * 0.004, e.movementY * 0.003)
     else if (e.pointerId === lookId) {
-      orbit(s, (e.clientX - lastX) * 0.009, (e.clientY - lastY) * 0.005)
+      const k = screenScale()
+      orbit(s, ((e.clientX - lastX) * 0.009) / k, ((e.clientY - lastY) * 0.005) / k)
       lastX = e.clientX
       lastY = e.clientY
     }
@@ -567,13 +573,10 @@ function start(core) {
     if (lookId === e.pointerId) lookId = null
   }
   el('lock').onpointerdown = (e) => {
-    if (e.pointerType === 'touch') {
+    if (e.button === 0) {
       e.preventDefault()
       aim()
     }
-  }
-  el('lock').onclick = (e) => {
-    if (e.pointerType === 'touch' || (e.detail && !e.pointerType && hasTouch)) e.stopPropagation()
   }
   for (const btn of el('commands').children) {
     const code = btn.dataset.act
@@ -598,7 +601,8 @@ function start(core) {
     let l = max(1, hypot(sx, sz))
     sx /= l
     sz /= l
-    stick.firstChild.style.transform = 'translate(' + sx * r * 0.84 + 'px,' + -sz * r * 0.84 + 'px)'
+    const knob = (r * 0.84) / screenScale()
+    stick.firstChild.style.transform = 'translate(' + sx * knob + 'px,' + -sz * knob + 'px)'
   }
   stick.onpointerdown = (e) => {
     stickId = e.pointerId

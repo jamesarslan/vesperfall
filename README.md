@@ -2,7 +2,7 @@
 
 **[Play the duel](https://jamesarslan.com/fun/vesperfall/)** · [Download Vesperfall.html](https://github.com/jamesarslan/vesperfall/releases/latest/download/Vesperfall.html) · [MIT license](LICENSE)
 
-One knight, one ruined abbey and one very large problem. The Asylum Warden stands between you and the rose window. Everything you need to fight him fits in a **89,634-byte HTML file**.
+One knight, one ruined abbey and one very large problem. The Asylum Warden stands between you and the rose window. Everything you need to fight him fits in a **90,367-byte HTML file**.
 
 [![A knight in a red cloak faces the horned Asylum Warden beneath a glowing rose window](docs/preview.webp)](https://jamesarslan.com/fun/vesperfall/)
 
@@ -50,14 +50,14 @@ Close the distance and watch the Warden’s hands. Roll as the first swing comes
 
 In menus, use the D-pad to focus a button and A to activate it. B closes the panel. On the title screen, Y opens settings.
 
-On a touchscreen, use the left stick for movement and the right buttons for actions. Push the stick to its edge to sprint. Drag the open view to look around. Tap the crosshair next to Pause to toggle target lock. Roll without moving to retreat.
+On a touchscreen, use the left stick for movement and the right buttons for actions. Push the stick to its edge to sprint. Drag the open view to look around. Tap the crosshair next to Pause to toggle target lock. Roll without moving to retreat. You can move and attack together without pinching the page. If the browser restores a zoomed tab, the [viewport code](src/viewport.js) fits the fight and menus back on screen.
 
 ## Engineering notes
 
 | Measurement | Bytes |
 | --- | ---: |
-| Complete offline release | 89,634 |
-| Gzip at level 9 | 47,629 |
+| Complete offline release | 90,367 |
+| Gzip at level 9 | 47,962 |
 | Compiled combat module, included in the release | 1,570 |
 
 [Handwritten WebAssembly](src/duel.wat) advances the knight at 120 Hz. It handles movement, arena bounds, action locks, health, stamina, guard breaks, poise, roll protection and segment-to-capsule contact. [JavaScript](src/combat.js) handles the opponent’s decisions, poses, attack windows and input queue. The hit test samples the same endpoints used to draw each swing. Each attack can register one contact. Hit stop freezes the combat clock.
