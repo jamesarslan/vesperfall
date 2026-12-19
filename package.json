@@ -2,7 +2,7 @@
   "name": "vesperfall",
   "version": "1.1.1",
   "private": true,
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "scripts": {
     "build": "node build.mjs",

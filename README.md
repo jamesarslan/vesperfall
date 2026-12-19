@@ -1,6 +1,6 @@
 # Vesperfall
 
-**[Play the duel](https://jamesarslan.com/fun/vesperfall/)** · [Download Vesperfall.html](https://github.com/jamesarslan/vesperfall/releases/latest/download/Vesperfall.html) · [MIT license](LICENSE)
+**[Play the duel](https://jamesarslan.com/fun/vesperfall/)** · [Download Vesperfall.html](https://github.com/jamesarslan/vesperfall/releases/latest/download/Vesperfall.html) · [MITNC-1.0 license](LICENSE)
 
 One knight, one ruined abbey and one very large problem. The Asylum Warden stands between you and the rose window. Everything you need to fight him fits in a **90,367-byte HTML file**.
 

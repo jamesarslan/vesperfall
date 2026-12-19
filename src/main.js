@@ -273,7 +273,7 @@ function start(core) {
             links +
             '<div class="details">Vesperfall · ' +
             (stage.webgl ? 'WebGL' : 'Software 3D') +
-            ' + WebAssembly<br>James Arslan · MIT</div>'
+            ' + WebAssembly<br>James Arslan · MITNC-1.0</div>'
       bottom = home
         ? footer('begin', 'Begin duel', 'back', 'Back')
         : footer('resume', 'Resume', 'pause', 'Pause menu')
